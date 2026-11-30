@@ -146,7 +146,7 @@ type GlobalConfigurationUpdateRequest struct {
 	ContentSecurityPolicyState          bool         `json:"content_security_policy_state"`
 	CryptoMode                          string       `json:"crypto_mode"`
 	DefaultTheme                        *IVRTheme    `json:"default_theme"`
-	DefaultWebappAlias                  *string      `json:"default_webapp_alias"`
+	DefaultWebappAlias                  *string      `json:"default_webapp_alias,omitempty"`
 	DeploymentUUID                      string       `json:"deployment_uuid,omitempty"`
 	DisabledCodecs                      []CodecValue `json:"disabled_codecs,omitempty"`
 	EjectLastParticipantBackstopTimeout int          `json:"eject_last_participant_backstop_timeout"`

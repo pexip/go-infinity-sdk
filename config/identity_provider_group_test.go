@@ -7,6 +7,7 @@
 package config
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/pexip/go-infinity-sdk/v42/options"
@@ -32,17 +33,17 @@ func TestService_ListIdentityProviderGroups(t *testing.T) {
 							ID:          1,
 							Name:        "admin-group",
 							Description: "Administrator identity provider group",
-							IdentityProvider: []string{
-								"/api/admin/configuration/v1/identity_provider/1/",
-								"/api/admin/configuration/v1/identity_provider/2/",
+							IdentityProvider: []IdentityProvider{
+								{ID: 1, Name: "idp-1", ResourceURI: "/api/admin/configuration/v1/identity_provider/1/"},
+								{ID: 2, Name: "idp-2", ResourceURI: "/api/admin/configuration/v1/identity_provider/2/"},
 							},
 						},
 						{
 							ID:          2,
 							Name:        "user-group",
 							Description: "Standard user identity provider group",
-							IdentityProvider: []string{
-								"/api/admin/configuration/v1/identity_provider/3/",
+							IdentityProvider: []IdentityProvider{
+								{ID: 3, Name: "idp-3", ResourceURI: "/api/admin/configuration/v1/identity_provider/3/"},
 							},
 						},
 					},
@@ -69,9 +70,9 @@ func TestService_ListIdentityProviderGroups(t *testing.T) {
 							ID:          1,
 							Name:        "admin-group",
 							Description: "Administrator identity provider group",
-							IdentityProvider: []string{
-								"/api/admin/configuration/v1/identity_provider/1/",
-								"/api/admin/configuration/v1/identity_provider/2/",
+							IdentityProvider: []IdentityProvider{
+								{ID: 1, Name: "idp-1", ResourceURI: "/api/admin/configuration/v1/identity_provider/1/"},
+								{ID: 2, Name: "idp-2", ResourceURI: "/api/admin/configuration/v1/identity_provider/2/"},
 							},
 						},
 					},
@@ -112,9 +113,9 @@ func TestService_GetIdentityProviderGroup(t *testing.T) {
 		ID:          1,
 		Name:        "test-idp-group",
 		Description: "Test identity provider group",
-		IdentityProvider: []string{
-			"/api/admin/configuration/v1/identity_provider/1/",
-			"/api/admin/configuration/v1/identity_provider/2/",
+		IdentityProvider: []IdentityProvider{
+			{ID: 1, Name: "idp-1", ResourceURI: "/api/admin/configuration/v1/identity_provider/1/"},
+			{ID: 2, Name: "idp-2", ResourceURI: "/api/admin/configuration/v1/identity_provider/2/"},
 		},
 		ResourceURI: "/api/admin/configuration/v1/identity_provider_group/1/",
 	}
@@ -174,9 +175,9 @@ func TestService_UpdateIdentityProviderGroup(t *testing.T) {
 		ID:          1,
 		Name:        "updated-idp-group",
 		Description: "Updated identity provider group",
-		IdentityProvider: []string{
-			"/api/admin/configuration/v1/identity_provider/1/",
-			"/api/admin/configuration/v1/identity_provider/3/",
+		IdentityProvider: []IdentityProvider{
+			{ID: 1, Name: "idp-1", ResourceURI: "/api/admin/configuration/v1/identity_provider/1/"},
+			{ID: 3, Name: "idp-3", ResourceURI: "/api/admin/configuration/v1/identity_provider/3/"},
 		},
 		ResourceURI: "/api/admin/configuration/v1/identity_provider_group/1/",
 	}
@@ -204,4 +205,38 @@ func TestService_DeleteIdentityProviderGroup(t *testing.T) {
 
 	assert.NoError(t, err)
 	client.AssertExpectations(t)
+}
+
+func TestIdentityProviderGroup_UnmarshalNestedIdentityProviders(t *testing.T) {
+	body := []byte(`{
+		"id": 1,
+		"name": "test-idp-group",
+		"description": "",
+		"identity_provider": [
+			{
+				"id": 7,
+				"name": "test-idp",
+				"idp_type": "saml",
+				"uuid": "988d1247-7997-46e9-a89a-5a148b5c5f29",
+				"resource_uri": "/api/admin/configuration/v1/identity_provider/7/"
+			}
+		],
+		"resource_uri": "/api/admin/configuration/v1/identity_provider_group/1/"
+	}`)
+
+	var group IdentityProviderGroup
+	assert.NoError(t, json.Unmarshal(body, &group))
+	assert.Len(t, group.IdentityProvider, 1)
+	assert.Equal(t, 7, group.IdentityProvider[0].ID)
+	assert.Equal(t, "test-idp", group.IdentityProvider[0].Name)
+	assert.Equal(t, "/api/admin/configuration/v1/identity_provider/7/", group.IdentityProvider[0].ResourceURI)
+}
+
+func TestIdentityProviderGroupUpdateRequest_MarshalEmptyIdentityProvider(t *testing.T) {
+	data, err := json.Marshal(&IdentityProviderGroupUpdateRequest{
+		Name:             "test-idp-group",
+		IdentityProvider: []string{},
+	})
+	assert.NoError(t, err)
+	assert.Contains(t, string(data), `"identity_provider":[]`)
 }

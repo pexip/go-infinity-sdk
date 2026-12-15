@@ -8,11 +8,11 @@ package config
 
 // IdentityProviderGroup represents an identity provider group configuration
 type IdentityProviderGroup struct {
-	ID               int      `json:"id,omitempty"`
-	Name             string   `json:"name"`
-	Description      string   `json:"description,omitempty"`
-	IdentityProvider []string `json:"identity_provider,omitempty"`
-	ResourceURI      string   `json:"resource_uri,omitempty"`
+	ID               int                `json:"id,omitempty"`
+	Name             string             `json:"name"`
+	Description      string             `json:"description,omitempty"`
+	IdentityProvider []IdentityProvider `json:"identity_provider,omitempty"`
+	ResourceURI      string             `json:"resource_uri,omitempty"`
 }
 
 // IdentityProviderGroupCreateRequest represents a request to create an identity provider group
@@ -26,7 +26,7 @@ type IdentityProviderGroupCreateRequest struct {
 type IdentityProviderGroupUpdateRequest struct {
 	Name             string   `json:"name,omitempty"`
 	Description      string   `json:"description"`
-	IdentityProvider []string `json:"identity_provider,omitempty"`
+	IdentityProvider []string `json:"identity_provider"`
 }
 
 // IdentityProviderGroupListResponse represents the response from listing identity provider groups

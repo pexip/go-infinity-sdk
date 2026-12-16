@@ -36,11 +36,10 @@ func (s *Service) GetSoftwareBundle(ctx context.Context, id int) (*SoftwareBundl
 	return &result, err
 }
 
-// UpdateSoftwareBundle updates an existing software bundle (PATCH only)
-func (s *Service) UpdateSoftwareBundle(ctx context.Context, id int, req *SoftwareBundleUpdateRequest) (*SoftwareBundle, error) {
+// UpdateSoftwareBundle updates an existing software bundle (PATCH only).
+// Infinity responds with 202 Accepted and an empty body; call GetSoftwareBundle to read the result.
+func (s *Service) UpdateSoftwareBundle(ctx context.Context, id int, req *SoftwareBundleUpdateRequest) error {
 	endpoint := fmt.Sprintf("configuration/v1/software_bundle/%d/", id)
 
-	var result SoftwareBundle
-	err := s.client.PutJSON(ctx, endpoint, req, &result)
-	return &result, err
+	return s.client.PatchJSON(ctx, endpoint, req, nil)
 }

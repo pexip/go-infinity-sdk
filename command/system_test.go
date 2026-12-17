@@ -7,7 +7,11 @@
 package command
 
 import (
+	"strings"
 	"testing"
+	"time"
+
+	"github.com/pexip/go-infinity-sdk/v42/types"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -88,28 +92,29 @@ func TestService_ImportCertificates(t *testing.T) {
 	client.AssertExpectations(t)
 }
 
-func TestService_ManageSoftwareBundle(t *testing.T) {
+func TestService_UploadSoftwareBundle(t *testing.T) {
 	client := newMockHTTPClient()
+	file := strings.NewReader("bundle-content")
 
-	expectedRequest := &SoftwareBundleRequest{
-		Package: "software-bundle.zip",
-	}
-
-	expectedResponse := &CommandResponse{
-		Status:  "success",
-		Message: "Software bundle managed successfully",
-	}
-
-	client.On("PostJSON", t.Context(), "command/v1/software/bundle/", expectedRequest, mock.AnythingOfType("*command.CommandResponse")).Return(nil).Run(func(args mock.Arguments) {
-		result := args.Get(3).(*CommandResponse)
-		*result = *expectedResponse
-	})
+	client.On("PostMultipartFormWithTimeout", t.Context(), "command/v1/platform/software_bundle/", map[string]string(nil), "package", "webapp3.bundle", file, 10*time.Minute, nil).Return(&types.PostResponse{}, nil)
 
 	service := New(client)
-	result, err := service.ManageSoftwareBundle(t.Context(), "software-bundle.zip")
+	err := service.UploadSoftwareBundle(t.Context(), "webapp3.bundle", file, 10*time.Minute)
 
 	assert.NoError(t, err)
-	assert.Equal(t, expectedResponse, result)
+	client.AssertExpectations(t)
+}
+
+func TestService_UploadSoftwareBundle_Error(t *testing.T) {
+	client := newMockHTTPClient()
+	file := strings.NewReader("bundle-content")
+
+	client.On("PostMultipartFormWithTimeout", t.Context(), "command/v1/platform/software_bundle/", map[string]string(nil), "package", "webapp3.bundle", file, time.Duration(0), nil).Return(nil, assert.AnError)
+
+	service := New(client)
+	err := service.UploadSoftwareBundle(t.Context(), "webapp3.bundle", file, 0)
+
+	assert.ErrorIs(t, err, assert.AnError)
 	client.AssertExpectations(t)
 }
 

@@ -139,11 +139,6 @@ type SnapshotRequest struct {
 	Request                  *bool `json:"request,omitempty"`
 }
 
-// SoftwareBundleRequest represents a request to manage software bundle
-type SoftwareBundleRequest struct {
-	Package string `json:"package,omitempty"`
-}
-
 // UpgradeRequest represents a request to upgrade system
 type UpgradeRequest struct {
 	Package string `json:"package,omitempty"`

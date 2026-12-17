@@ -139,8 +139,9 @@ func (c *Client) DoRequest(ctx context.Context, req *Request) (*Response, error)
 	bodySeeker, bodySeekable := bodyReader.(io.Seeker)
 	var bodyStart int64
 	if bodySeekable {
+		// Pipes and similar streams implement io.Seeker but fail to seek; treat them as non-seekable
 		if bodyStart, err = bodySeeker.Seek(0, io.SeekCurrent); err != nil {
-			return nil, fmt.Errorf("failed to determine request body position: %w", err)
+			bodySeekable = false
 		}
 	}
 

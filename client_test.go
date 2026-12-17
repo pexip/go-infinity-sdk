@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -1270,4 +1271,31 @@ func TestDoRequest_RetryResendsSeekableBodyFromStartingOffset(t *testing.T) {
 	_, err = client.DoRequest(context.Background(), &Request{Method: http.MethodPost, Endpoint: "test", Body: body})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"payload", "payload"}, bodies)
+}
+
+func TestDoRequest_UnseekablePipeBodyIsSent(t *testing.T) {
+	var received string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		content, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		received = string(content)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+
+	client, err := New(WithBaseURL(server.URL), WithRetryConfig(&RetryConfig{MaxRetries: 0}))
+	require.NoError(t, err)
+
+	// *os.File implements io.Seeker but Seek fails on pipes
+	pr, pw, err := os.Pipe()
+	require.NoError(t, err)
+	go func() {
+		_, _ = pw.WriteString("streamed")
+		_ = pw.Close()
+	}()
+	defer pr.Close()
+
+	_, err = client.DoRequest(context.Background(), &Request{Method: http.MethodPost, Endpoint: "test", Body: pr})
+	require.NoError(t, err)
+	assert.Equal(t, "streamed", received)
 }

@@ -1293,7 +1293,7 @@ func TestDoRequest_UnseekablePipeBodyIsSent(t *testing.T) {
 		_, _ = pw.WriteString("streamed")
 		_ = pw.Close()
 	}()
-	defer pr.Close()
+	defer func() { _ = pr.Close() }()
 
 	_, err = client.DoRequest(context.Background(), &Request{Method: http.MethodPost, Endpoint: "test", Body: pr})
 	require.NoError(t, err)

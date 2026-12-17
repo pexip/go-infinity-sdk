@@ -134,6 +134,16 @@ func (c *Client) DoRequest(ctx context.Context, req *Request) (*Response, error)
 		}
 	}
 
+	// Record where a seekable body starts so retries resend exactly the same bytes. The
+	// reader may already be positioned past a prefix the caller doesn't want sent.
+	bodySeeker, bodySeekable := bodyReader.(io.Seeker)
+	var bodyStart int64
+	if bodySeekable {
+		if bodyStart, err = bodySeeker.Seek(0, io.SeekCurrent); err != nil {
+			return nil, fmt.Errorf("failed to determine request body position: %w", err)
+		}
+	}
+
 	httpClient := c.httpClient
 	if req.Timeout > 0 {
 		clientCopy := *c.httpClient
@@ -154,9 +164,9 @@ func (c *Client) DoRequest(ctx context.Context, req *Request) (*Response, error)
 		default:
 		}
 
-		// Rewind seekable bodies so retries resend the full payload
-		if seeker, ok := bodyReader.(io.Seeker); ok && attempt > 0 {
-			if _, err = seeker.Seek(0, io.SeekStart); err != nil {
+		// Rewind seekable bodies to their starting position so retries resend the same payload
+		if bodySeekable && attempt > 0 {
+			if _, err = bodySeeker.Seek(bodyStart, io.SeekStart); err != nil {
 				return nil, fmt.Errorf("failed to rewind request body for retry: %w", err)
 			}
 		}

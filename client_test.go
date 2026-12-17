@@ -1244,3 +1244,30 @@ func TestDoRequest_RetryResendsSeekableBody(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"bundle-content", "bundle-content"}, bodies)
 }
+
+func TestDoRequest_RetryResendsSeekableBodyFromStartingOffset(t *testing.T) {
+	var bodies []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		content, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		bodies = append(bodies, string(content))
+		if len(bodies) == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+
+	client, err := New(WithBaseURL(server.URL), WithRetryConfig(&RetryConfig{MaxRetries: 1, BackoffMin: time.Millisecond, BackoffMax: time.Millisecond, Multiplier: 1}))
+	require.NoError(t, err)
+
+	// The caller has already consumed a prefix that must not be sent
+	body := strings.NewReader("prefix:payload")
+	_, err = body.Seek(int64(len("prefix:")), io.SeekStart)
+	require.NoError(t, err)
+
+	_, err = client.DoRequest(context.Background(), &Request{Method: http.MethodPost, Endpoint: "test", Body: body})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"payload", "payload"}, bodies)
+}

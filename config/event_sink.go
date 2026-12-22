@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/pexip/go-infinity-sdk/v42/types"
+	"github.com/pexip/go-infinity-sdk/v43/types"
 )
 
 // ListEventSinks retrieves a list of event sinks

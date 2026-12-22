@@ -9,7 +9,7 @@ package config
 import (
 	"context"
 
-	"github.com/pexip/go-infinity-sdk/v42/types"
+	"github.com/pexip/go-infinity-sdk/v43/types"
 )
 
 // CreateUpgrade initiates a system upgrade (POST only)

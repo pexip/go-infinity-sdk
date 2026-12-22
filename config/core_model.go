@@ -6,7 +6,7 @@
 
 package config
 
-import "github.com/pexip/go-infinity-sdk/v42/options"
+import "github.com/pexip/go-infinity-sdk/v43/options"
 
 // ListOptions contains options for listing resources
 type ListOptions = options.SearchableListOptions

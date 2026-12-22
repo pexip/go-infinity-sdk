@@ -11,8 +11,8 @@ import (
 	"fmt"
 	"log"
 
-	infinity "github.com/pexip/go-infinity-sdk/v42"
-	"github.com/pexip/go-infinity-sdk/v42/config"
+	infinity "github.com/pexip/go-infinity-sdk/v43"
+	"github.com/pexip/go-infinity-sdk/v43/config"
 )
 
 func main() {

@@ -1,4 +1,4 @@
-module github.com/pexip/go-infinity-sdk/v42
+module github.com/pexip/go-infinity-sdk/v43
 
 go 1.25.0
 

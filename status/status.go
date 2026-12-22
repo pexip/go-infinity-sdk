@@ -13,7 +13,7 @@ import (
 	"context"
 	"net/url"
 
-	"github.com/pexip/go-infinity-sdk/v42/options"
+	"github.com/pexip/go-infinity-sdk/v43/options"
 )
 
 // HTTPClient is the subset of HTTP operations required by the status service.

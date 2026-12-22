@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/pexip/go-infinity-sdk/v42/auth"
+	"github.com/pexip/go-infinity-sdk/v43/auth"
 )
 
 // ClientOption is a function that configures a Client

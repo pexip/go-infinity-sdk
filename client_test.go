@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -1088,6 +1089,7 @@ func TestPerformMultipartFormRequestWithFieldsAndResponse(t *testing.T) {
 				tt.fileFieldName,
 				tt.filename,
 				fileReader,
+				0,
 				&result,
 			)
 
@@ -1143,6 +1145,7 @@ func TestPerformMultipartFormRequestWithFieldsAndResponse_Errors(t *testing.T) {
 				"",
 				"",
 				nil,
+				0,
 				&result,
 			)
 
@@ -1194,4 +1197,105 @@ func TestPostMultipartFormWithFieldsAndResponseUUID(t *testing.T) {
 	assert.NotNil(t, resp)
 	assert.Equal(t, "12345678-1234-5678-9abc-123456789012", resp.ResourceUUID)
 	assert.NotNil(t, result)
+}
+
+func TestPostMultipartFormWithTimeout_OverridesClientTimeout(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(200 * time.Millisecond)
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	defer server.Close()
+
+	client, err := New(WithBaseURL(server.URL), WithHTTPClient(&http.Client{Timeout: 50 * time.Millisecond}), WithNoRetries())
+	require.NoError(t, err)
+
+	// Client default timeout is too short for the slow endpoint
+	_, err = client.PostMultipartFormWithTimeout(context.Background(), "test", nil, "package", "file.bundle", strings.NewReader("data"), 0, nil)
+	assert.Error(t, err)
+
+	// Per-request timeout allows the request to complete
+	_, err = client.PostMultipartFormWithTimeout(context.Background(), "test", nil, "package", "file.bundle", strings.NewReader("data"), 2*time.Second, nil)
+	assert.NoError(t, err)
+
+	// The client's own timeout is unchanged
+	assert.Equal(t, 50*time.Millisecond, client.httpClient.Timeout)
+}
+
+func TestDoRequest_RetryResendsSeekableBody(t *testing.T) {
+	var bodies []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.NoError(t, r.ParseMultipartForm(32<<20))
+		file, _, err := r.FormFile("package")
+		require.NoError(t, err)
+		content, err := io.ReadAll(file)
+		require.NoError(t, err)
+		bodies = append(bodies, string(content))
+		if len(bodies) == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	defer server.Close()
+
+	client, err := New(WithBaseURL(server.URL), WithRetryConfig(&RetryConfig{MaxRetries: 1, BackoffMin: time.Millisecond, BackoffMax: time.Millisecond, Multiplier: 1}))
+	require.NoError(t, err)
+
+	_, err = client.PostMultipartFormWithTimeout(context.Background(), "test", nil, "package", "file.bundle", strings.NewReader("bundle-content"), 0, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"bundle-content", "bundle-content"}, bodies)
+}
+
+func TestDoRequest_RetryResendsSeekableBodyFromStartingOffset(t *testing.T) {
+	var bodies []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		content, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		bodies = append(bodies, string(content))
+		if len(bodies) == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+
+	client, err := New(WithBaseURL(server.URL), WithRetryConfig(&RetryConfig{MaxRetries: 1, BackoffMin: time.Millisecond, BackoffMax: time.Millisecond, Multiplier: 1}))
+	require.NoError(t, err)
+
+	// The caller has already consumed a prefix that must not be sent
+	body := strings.NewReader("prefix:payload")
+	_, err = body.Seek(int64(len("prefix:")), io.SeekStart)
+	require.NoError(t, err)
+
+	_, err = client.DoRequest(context.Background(), &Request{Method: http.MethodPost, Endpoint: "test", Body: body})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"payload", "payload"}, bodies)
+}
+
+func TestDoRequest_UnseekablePipeBodyIsSent(t *testing.T) {
+	var received string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		content, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		received = string(content)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+
+	client, err := New(WithBaseURL(server.URL), WithRetryConfig(&RetryConfig{MaxRetries: 0}))
+	require.NoError(t, err)
+
+	// *os.File implements io.Seeker but Seek fails on pipes
+	pr, pw, err := os.Pipe()
+	require.NoError(t, err)
+	go func() {
+		_, _ = pw.WriteString("streamed")
+		_ = pw.Close()
+	}()
+	defer func() { _ = pr.Close() }()
+
+	_, err = client.DoRequest(context.Background(), &Request{Method: http.MethodPost, Endpoint: "test", Body: pr})
+	require.NoError(t, err)
+	assert.Equal(t, "streamed", received)
 }

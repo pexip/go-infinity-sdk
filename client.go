@@ -93,6 +93,9 @@ type Request struct {
 	Body        interface{}
 	QueryParams url.Values
 	Headers     map[string]string
+	// Timeout overrides the HTTP client's timeout for this request when greater than zero.
+	// Use it for long-running requests such as large file uploads.
+	Timeout time.Duration
 }
 
 // Response represents an API response
@@ -131,6 +134,24 @@ func (c *Client) DoRequest(ctx context.Context, req *Request) (*Response, error)
 		}
 	}
 
+	// Record where a seekable body starts so retries resend exactly the same bytes. The
+	// reader may already be positioned past a prefix the caller doesn't want sent.
+	bodySeeker, bodySeekable := bodyReader.(io.Seeker)
+	var bodyStart int64
+	if bodySeekable {
+		// Pipes and similar streams implement io.Seeker but fail to seek; treat them as non-seekable
+		if bodyStart, err = bodySeeker.Seek(0, io.SeekCurrent); err != nil {
+			bodySeekable = false
+		}
+	}
+
+	httpClient := c.httpClient
+	if req.Timeout > 0 {
+		clientCopy := *c.httpClient
+		clientCopy.Timeout = req.Timeout
+		httpClient = &clientCopy
+	}
+
 	// Perform the request with retry logic
 	var lastError error
 	var lastResponse *Response
@@ -142,6 +163,13 @@ func (c *Client) DoRequest(ctx context.Context, req *Request) (*Response, error)
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		default:
+		}
+
+		// Rewind seekable bodies to their starting position so retries resend the same payload
+		if bodySeekable && attempt > 0 {
+			if _, err = bodySeeker.Seek(bodyStart, io.SeekStart); err != nil {
+				return nil, fmt.Errorf("failed to rewind request body for retry: %w", err)
+			}
 		}
 
 		if httpReq, err = http.NewRequestWithContext(ctx, req.Method, fullURL.String(), bodyReader); err != nil {
@@ -174,7 +202,7 @@ func (c *Client) DoRequest(ctx context.Context, req *Request) (*Response, error)
 		}
 
 		// Perform the HTTP request
-		if resp, err = c.httpClient.Do(httpReq); err != nil {
+		if resp, err = httpClient.Do(httpReq); err != nil {
 			lastError = err
 
 			// Check if this error should be retried
@@ -321,11 +349,11 @@ func (c *Client) PostWithResponse(ctx context.Context, endpoint string, body int
 }
 
 func (c *Client) PostMultipartFormWithFieldsAndResponse(ctx context.Context, endpoint string, fields map[string]string, fileFieldName string, filename string, fileContent io.Reader, result interface{}) (*types.PostResponse, error) {
-	return c.performMultipartFormRequestWithFieldsAndResponse(ctx, http.MethodPost, endpoint, fields, fileFieldName, filename, fileContent, result)
+	return c.performMultipartFormRequestWithFieldsAndResponse(ctx, http.MethodPost, endpoint, fields, fileFieldName, filename, fileContent, 0, result)
 }
 
 func (c *Client) PostMultipartFormWithFieldsAndResponseUUID(ctx context.Context, endpoint string, fields map[string]string, fileFieldName string, filename string, fileContent io.Reader, result interface{}) (*types.PostResponseWithUUID, error) {
-	postResp, err := c.performMultipartFormRequestWithFieldsAndResponse(ctx, http.MethodPost, endpoint, fields, fileFieldName, filename, fileContent, result)
+	postResp, err := c.performMultipartFormRequestWithFieldsAndResponse(ctx, http.MethodPost, endpoint, fields, fileFieldName, filename, fileContent, 0, result)
 	if err != nil {
 		return nil, err
 	}
@@ -337,10 +365,16 @@ func (c *Client) PostMultipartFormWithFieldsAndResponseUUID(ctx context.Context,
 }
 
 func (c *Client) PatchMultipartFormWithFieldsAndResponse(ctx context.Context, endpoint string, fields map[string]string, fileFieldName string, filename string, fileContent io.Reader, result interface{}) (*types.PostResponse, error) {
-	return c.performMultipartFormRequestWithFieldsAndResponse(ctx, http.MethodPatch, endpoint, fields, fileFieldName, filename, fileContent, result)
+	return c.performMultipartFormRequestWithFieldsAndResponse(ctx, http.MethodPatch, endpoint, fields, fileFieldName, filename, fileContent, 0, result)
 }
 
-func (c *Client) performMultipartFormRequestWithFieldsAndResponse(ctx context.Context, method string, endpoint string, fields map[string]string, fileFieldName string, filename string, fileContent io.Reader, result interface{}) (*types.PostResponse, error) {
+// PostMultipartFormWithTimeout performs a POST request with multipart form data using a per-request timeout.
+// A timeout of zero uses the HTTP client's default timeout.
+func (c *Client) PostMultipartFormWithTimeout(ctx context.Context, endpoint string, fields map[string]string, fileFieldName string, filename string, fileContent io.Reader, timeout time.Duration, result interface{}) (*types.PostResponse, error) {
+	return c.performMultipartFormRequestWithFieldsAndResponse(ctx, http.MethodPost, endpoint, fields, fileFieldName, filename, fileContent, timeout, result)
+}
+
+func (c *Client) performMultipartFormRequestWithFieldsAndResponse(ctx context.Context, method string, endpoint string, fields map[string]string, fileFieldName string, filename string, fileContent io.Reader, timeout time.Duration, result interface{}) (*types.PostResponse, error) {
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
 
@@ -375,6 +409,7 @@ func (c *Client) performMultipartFormRequestWithFieldsAndResponse(ctx context.Co
 			"content-type": w.FormDataContentType(),
 			"accept":       "application/json",
 		},
+		Timeout: timeout,
 	}
 
 	resp, err := c.DoRequest(ctx, req)

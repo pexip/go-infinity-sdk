@@ -10,6 +10,7 @@ import (
 	"context"
 	"io"
 	"net/url"
+	"time"
 
 	"github.com/pexip/go-infinity-sdk/v42/command"
 	"github.com/pexip/go-infinity-sdk/v42/config"
@@ -100,6 +101,14 @@ func (m *ClientMock) PostWithResponse(ctx context.Context, endpoint string, body
 
 func (m *ClientMock) PostMultipartFormWithFieldsAndResponse(ctx context.Context, endpoint string, fields map[string]string, fileFieldName string, filename string, fileContent io.Reader, result interface{}) (*types.PostResponse, error) {
 	args := m.Called(ctx, endpoint, fields, fileFieldName, filename, fileContent, result)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*types.PostResponse), args.Error(1)
+}
+
+func (m *ClientMock) PostMultipartFormWithTimeout(ctx context.Context, endpoint string, fields map[string]string, fileFieldName string, filename string, fileContent io.Reader, timeout time.Duration, result interface{}) (*types.PostResponse, error) {
+	args := m.Called(ctx, endpoint, fields, fileFieldName, filename, fileContent, timeout, result)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}

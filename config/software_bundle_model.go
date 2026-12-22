@@ -8,15 +8,16 @@ package config
 
 // SoftwareBundle represents a software bundle configuration
 type SoftwareBundle struct {
-	ID               int     `json:"id,omitempty"`
-	BundleType       string  `json:"bundle_type"`
-	SelectedRevision *string `json:"selected_revision,omitempty"`
-	ResourceURI      string  `json:"resource_uri,omitempty"`
+	ID               int                     `json:"id,omitempty"`
+	BundleType       string                  `json:"bundle_type"`
+	SelectedRevision *SoftwareBundleRevision `json:"selected_revision,omitempty"`
+	ResourceURI      string                  `json:"resource_uri,omitempty"`
 }
 
-// SoftwareBundleUpdateRequest represents a request to update a software bundle
+// SoftwareBundleUpdateRequest represents a request to update a software bundle.
+// SelectedRevision is the resource URI of a software bundle revision; Infinity does not accept null.
 type SoftwareBundleUpdateRequest struct {
-	SelectedRevision *string `json:"selected_revision,omitempty"`
+	SelectedRevision string `json:"selected_revision"`
 }
 
 // SoftwareBundleListResponse represents the response from listing software bundles

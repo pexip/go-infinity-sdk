@@ -8,6 +8,8 @@ package command
 
 import (
 	"context"
+	"io"
+	"time"
 )
 
 // CreateSnapshot creates a system diagnostic snapshot
@@ -39,17 +41,16 @@ func (s *Service) ImportCertificates(ctx context.Context, bundle, privateKeyPass
 	return &result, err
 }
 
-// ManageSoftwareBundle manages software bundle operations
-func (s *Service) ManageSoftwareBundle(ctx context.Context, packageName string) (*CommandResponse, error) {
-	endpoint := "command/v1/software/bundle/"
+// UploadSoftwareBundle uploads a software bundle package (multipart field "package").
+// Infinity accepts the upload with 202 Accepted and processes it asynchronously; the resulting
+// revision appears in configuration/v1/software_bundle_revision/. Uploading the same bundle
+// again replaces the existing revision with a new one (new ID).
+// A timeout of zero uses the HTTP client's default timeout, which may be too short for large bundles.
+func (s *Service) UploadSoftwareBundle(ctx context.Context, filename string, file io.Reader, timeout time.Duration) error {
+	endpoint := "command/v1/platform/software_bundle/"
 
-	req := &SoftwareBundleRequest{
-		Package: packageName,
-	}
-
-	var result CommandResponse
-	err := s.client.PostJSON(ctx, endpoint, req, &result)
-	return &result, err
+	_, err := s.client.PostMultipartFormWithTimeout(ctx, endpoint, nil, "package", filename, file, timeout, nil)
+	return err
 }
 
 // UpgradeSystem upgrades the system

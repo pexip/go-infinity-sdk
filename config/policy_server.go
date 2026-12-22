@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/pexip/go-infinity-sdk/v42/types"
+	"github.com/pexip/go-infinity-sdk/v43/types"
 )
 
 // ListPolicyServers retrieves a list of policy servers

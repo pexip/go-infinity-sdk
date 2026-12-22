@@ -9,8 +9,8 @@ package config
 import (
 	"testing"
 
-	"github.com/pexip/go-infinity-sdk/v42/types"
-	"github.com/pexip/go-infinity-sdk/v42/util"
+	"github.com/pexip/go-infinity-sdk/v43/types"
+	"github.com/pexip/go-infinity-sdk/v43/util"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 )

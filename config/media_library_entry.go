@@ -12,7 +12,7 @@ import (
 	"io"
 	"net/url"
 
-	"github.com/pexip/go-infinity-sdk/v42/types"
+	"github.com/pexip/go-infinity-sdk/v43/types"
 )
 
 // ListMediaLibraryEntries retrieves a list of media library entries

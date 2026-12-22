@@ -12,12 +12,12 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/pexip/go-infinity-sdk/v42/command"
-	"github.com/pexip/go-infinity-sdk/v42/config"
-	"github.com/pexip/go-infinity-sdk/v42/history"
-	"github.com/pexip/go-infinity-sdk/v42/status"
+	"github.com/pexip/go-infinity-sdk/v43/command"
+	"github.com/pexip/go-infinity-sdk/v43/config"
+	"github.com/pexip/go-infinity-sdk/v43/history"
+	"github.com/pexip/go-infinity-sdk/v43/status"
 
-	"github.com/pexip/go-infinity-sdk/v42/types"
+	"github.com/pexip/go-infinity-sdk/v43/types"
 	"github.com/stretchr/testify/mock"
 )
 

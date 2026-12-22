@@ -14,7 +14,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/pexip/go-infinity-sdk/v42/types"
+	"github.com/pexip/go-infinity-sdk/v43/types"
 )
 
 // HTTPClient is the subset of HTTP operations required by the command service.

@@ -11,7 +11,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/pexip/go-infinity-sdk/v42/types"
+	"github.com/pexip/go-infinity-sdk/v43/types"
 	"github.com/stretchr/testify/mock"
 )
 

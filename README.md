@@ -17,7 +17,7 @@ A comprehensive Go client library for the Pexip Infinity Management API, providi
 ## Installation
 
 ```bash
-go get github.com/pexip/go-infinity-sdk/v42
+go get github.com/pexip/go-infinity-sdk/v43
 ```
 
 ## Quick Start
@@ -32,7 +32,7 @@ import (
     "fmt"
     "log"
 
-    infinity "github.com/pexip/go-infinity-sdk/v42"
+    infinity "github.com/pexip/go-infinity-sdk/v43"
 )
 
 func main() {
@@ -78,7 +78,7 @@ client, err := infinity.New(
 
 #### Bearer Authentication
 ```go
-import "github.com/pexip/go-infinity-sdk/v42/auth"
+import "github.com/pexip/go-infinity-sdk/v43/auth"
 
 client, err := infinity.New(
     infinity.WithBaseURL("https://your-pexip-server.com"),
@@ -88,7 +88,7 @@ client, err := infinity.New(
 
 #### Custom Authentication
 ```go
-import "github.com/pexip/go-infinity-sdk/v42/auth"
+import "github.com/pexip/go-infinity-sdk/v43/auth"
 
 client, err := infinity.New(
     infinity.WithBaseURL("https://your-pexip-server.com"),
@@ -168,8 +168,8 @@ import (
     "fmt"
     "log"
 
-    infinity "github.com/pexip/go-infinity-sdk/v42"
-    "github.com/pexip/go-infinity-sdk/v42/config"
+    infinity "github.com/pexip/go-infinity-sdk/v43"
+    "github.com/pexip/go-infinity-sdk/v43/config"
 )
 
 func main() {
@@ -272,8 +272,8 @@ import (
     "fmt"
     "log"
 
-    infinity "github.com/pexip/go-infinity-sdk/v42"
-    "github.com/pexip/go-infinity-sdk/v42/status"
+    infinity "github.com/pexip/go-infinity-sdk/v43"
+    "github.com/pexip/go-infinity-sdk/v43/status"
 )
 
 func main() {
@@ -380,8 +380,8 @@ import (
     "log"
     "time"
 
-    infinity "github.com/pexip/go-infinity-sdk/v42"
-    "github.com/pexip/go-infinity-sdk/v42/history"
+    infinity "github.com/pexip/go-infinity-sdk/v43"
+    "github.com/pexip/go-infinity-sdk/v43/history"
 )
 
 func main() {
@@ -467,8 +467,8 @@ import (
     "fmt"
     "log"
 
-    infinity "github.com/pexip/go-infinity-sdk/v42"
-    "github.com/pexip/go-infinity-sdk/v42/command"
+    infinity "github.com/pexip/go-infinity-sdk/v43"
+    "github.com/pexip/go-infinity-sdk/v43/command"
 )
 
 func main() {
@@ -638,7 +638,7 @@ tlsClient, err := infinity.New(
 ### Error Handling
 
 ```go
-import "github.com/pexip/go-infinity-sdk/v42"
+import "github.com/pexip/go-infinity-sdk/v43"
 
 // All API calls return typed errors
 conferences, err := client.Config.ListConferences(ctx, nil)

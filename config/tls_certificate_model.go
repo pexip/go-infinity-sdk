@@ -6,7 +6,7 @@
 
 package config
 
-import "github.com/pexip/go-infinity-sdk/v42/util"
+import "github.com/pexip/go-infinity-sdk/v43/util"
 
 // TLSCertificate represents a TLS certificate configuration
 type TLSCertificate struct {
